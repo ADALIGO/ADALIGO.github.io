@@ -170,7 +170,7 @@ function HomePage() {
       <section className="hero-section">
         <div className="hero-content">
           <p className="eyebrow">THE GHOST WHO CREATED IT ALL · FROM ZERO TO INFINITY</p>
-          <h1>I am <span>ADALIGO.</span><br /><span className="gradient-text">The nightmare no one believed.</span></h1>
+          <h1>I am <span>ADALIGO.</span> <span className="gradient-text">The nightmare no one believed.</span></h1>
           <p className="hero-subtitle">A world built from silence, stubborn ideas, and the courage to keep creating before anyone else believes.</p>
           <div className="hero-actions standardized-actions">
             <a className="primary-button logo-button hero-cta" href="https://0661619230.com"><ThemeModeIcon /> 0661619230.com <ArrowUpRight size={16} /></a>
