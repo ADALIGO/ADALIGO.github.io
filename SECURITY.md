@@ -41,5 +41,3 @@ reporting when available. Otherwise, contact
 
 Include the affected endpoint or file, impact, and a minimal reproduction.
 Remove credentials, private URLs, and personal data from reports.
-
-
