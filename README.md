@@ -93,6 +93,3 @@ This project is about making a space for a vision before the world can see it. O
 </p>
 
 <!-- Account verification: ADALIGO -->
-
-
-
