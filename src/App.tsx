@@ -190,8 +190,6 @@ function HomePage() {
       </section>
       <ContributionWeekEmbed
         site="adaligo"
-        repository="ADALIGO/ADALIGO.github.io"
-        branch="V-16.7.1"
       />
 
       <section className="content-section intro-section" id="ecosystem">
