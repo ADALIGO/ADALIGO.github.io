@@ -22,6 +22,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -34,14 +35,22 @@ jobs:
           GITHUB_PAT: ${{ secrets.GITHUB_PAT }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/update-github-contribution-stats.mjs
-      - name: Commit updated contribution stats
-        run: |
-          git config user.name "ADALIGO"
-          git config user.email "133584707+ADALIGO@users.noreply.github.com"
-          git add public/assets/github-contribution-stats.svg
-          if git diff --staged --quiet; then
-            echo "Contribution stats are already current."
-          else
-            git commit -m "chore: update GitHub contribution stats"
-            git push
-          fi
+      - name: Create contribution stats pull request
+        id: update-pr
+        uses: peter-evans/create-pull-request@271a8d0340265f705b14b6d32b9829c1cb33d45e # v7.0.8
+        with:
+          token: ${{ secrets.GITHUB_PAT || secrets.GITHUB_TOKEN }}
+          add-paths: public/assets/github-contribution-stats.svg
+          branch: automation/github-contribution-stats
+          base: ${{ github.ref_name }}
+          commit-message: "chore: update GitHub contribution stats"
+          title: "chore: update GitHub contribution stats"
+          body: Refresh the generated GitHub contribution activity image.
+          delete-branch: true
+
+      - name: Squash-merge contribution stats pull request
+        if: steps.update-pr.outputs.pull-request-number != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_PAT || secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ steps.update-pr.outputs.pull-request-number }}
+        run: gh pr merge "$PR_NUMBER" --squash
