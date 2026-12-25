@@ -13,8 +13,8 @@ on:
 permissions: {}
 
 concurrency:
-  group: contribution-stats-${{ github.ref }}
-  cancel-in-progress: true
+  group: contribution-stats-${{ github.repository }}
+  cancel-in-progress: false
 
 jobs:
   update-stats:
@@ -25,9 +25,30 @@ jobs:
       pull-requests: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 20
+      - name: Prepare contribution stats branch
+        id: prepare
+        env:
+          BASE_BRANCH: ${{ github.event.repository.default_branch || github.ref_name }}
+          UPDATE_BRANCH: automation/github-contribution-stats
+        run: |
+          set -euo pipefail
+          git fetch origin "$BASE_BRANCH"
+          base_sha="$(git rev-parse FETCH_HEAD)"
+          remote_branch="$(git ls-remote --heads origin "refs/heads/$UPDATE_BRANCH")"
+          if [[ -n "$remote_branch" ]]; then
+            git fetch origin "$UPDATE_BRANCH"
+            update_sha="$(git rev-parse FETCH_HEAD)"
+            git switch --create "$UPDATE_BRANCH" "$update_sha"
+            git merge --no-edit "$base_sha"
+          else
+            git switch --create "$UPDATE_BRANCH" "$base_sha"
+          fi
+          echo "base-sha=$base_sha" >> "$GITHUB_OUTPUT"
       - name: Generate contribution SVG
         env:
           GITHUB_USERNAME: ADALIGO
@@ -35,22 +56,28 @@ jobs:
           GITHUB_PAT: ${{ secrets.GITHUB_PAT }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/update-github-contribution-stats.mjs
-      - name: Create contribution stats pull request
-        id: update-pr
-        uses: peter-evans/create-pull-request@271a8d0340265f705b14b6d32b9829c1cb33d45e # v7.0.8
-        with:
-          token: ${{ secrets.GITHUB_PAT || secrets.GITHUB_TOKEN }}
-          add-paths: public/assets/github-contribution-stats.svg
-          branch: automation/github-contribution-stats
-          base: ${{ github.ref_name }}
-          commit-message: "chore: update GitHub contribution stats"
-          title: "chore: update GitHub contribution stats"
-          body: Refresh the generated GitHub contribution activity image.
-          delete-branch: true
-
-      - name: Squash-merge contribution stats pull request
-        if: steps.update-pr.outputs.pull-request-number != ''
+      - name: Push stats branch and squash-merge its pull request
         env:
+          BASE_BRANCH: ${{ github.event.repository.default_branch || github.ref_name }}
+          BASE_SHA: ${{ steps.prepare.outputs.base-sha }}
+          UPDATE_BRANCH: automation/github-contribution-stats
           GH_TOKEN: ${{ secrets.GITHUB_PAT || secrets.GITHUB_TOKEN }}
-          PR_NUMBER: ${{ steps.update-pr.outputs.pull-request-number }}
-        run: gh pr merge "$PR_NUMBER" --squash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/assets/github-contribution-stats.svg
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: update GitHub contribution stats"
+          fi
+          git push origin "$UPDATE_BRANCH"
+          if git diff --quiet "$BASE_SHA" "$UPDATE_BRANCH" -- public/assets/github-contribution-stats.svg; then
+            echo "Contribution stats are already current."
+            exit 0
+          fi
+          pr_number="$(gh pr list --repo "$GITHUB_REPOSITORY" --base "$BASE_BRANCH" --head "$GITHUB_REPOSITORY_OWNER:$UPDATE_BRANCH" --state open --json number --jq '.[0].number // empty')"
+          if [[ -z "$pr_number" ]]; then
+            pr_url="$(gh pr create --repo "$GITHUB_REPOSITORY" --base "$BASE_BRANCH" --head "$UPDATE_BRANCH" --title "chore: update GitHub contribution stats" --body "Refresh the generated GitHub contribution activity image.")"
+            pr_number="${pr_url##*/}"
+          fi
+          gh pr merge "$pr_number" --repo "$GITHUB_REPOSITORY" --squash
