@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useEffect, useState } from 'react';
 import SocialFollowWidget from './components/SocialFollowWidget';
-import { SocialLinksMenu } from '../../packages/ui/components/SocialLinksMenu';
+import { SocialLinksMenu } from './components/SocialLinksMenu';
 import { ECO_STORAGE_KEYS, readEcoCookie, setEcoCookie, writeSessionPreference } from './clientStorage';
 import {
   ArrowUpRight,
