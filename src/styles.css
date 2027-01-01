@@ -577,3 +577,16 @@ a { color: inherit; }
   0%, 12.5% { translate: 0 0; }
   87.5%, 100% { translate: min(0px, calc(100cqi - 100%)) 0; }
 }
+section#languages.content-section.language-showcase,
+.listen-card,
+.source-section,
+.timeline-video-card,
+section#ecosystem.content-section.intro-section {
+  display: none !important;
+}
+section.content-section.timeline-video-section,
+section.content-section.listen-section,
+div.section-heading,
+section#little-world.content-section.intro-section {
+  display: none !important;
+}
