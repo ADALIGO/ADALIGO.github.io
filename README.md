@@ -13,6 +13,7 @@
   <a href="https://github.com/ADALIGO/ADALIGO.github.io">Repository</a>
 </p>
 
+
 ---
 
 ## 👻 The story
@@ -91,3 +92,6 @@ This project is about making a space for a vision before the world can see it. O
 
 <!-- Account verification: ADALIGO -->
 
+
+
+ECOSYSTEM recommends learning all languages and starters.
